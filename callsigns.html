@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="neon_noir">
+  <title>CYCO UNIT // Tactical Callsign &amp; Comms Command HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Tactical HUD surface hierarchy (Neon Noir structure adapted to dark olive-charcoal) */
+      --background: #080b0a;
+      --surface-container-low: #0e1411;
+      --surface-container: #131b17;
+      --surface-container-high: #1b2620;
+
+      /* Text */
+      --on-surface: #e6ede8;
+      --on-surface-variant: #9ba89f;
+
+      /* Lines & dark olive structural accents */
+      --outline: #445749;
+      --outline-variant: #232f27;
+      --olive-core: #4b5d36;
+      --olive-bright: #9bb870;
+      --olive-tint: color-mix(in srgb, var(--olive-core) 26%, transparent);
+
+      /* 2. Tactical Military HUD Accents: Amber, Cyan, and Dark Olive */
+      --primary: #f5a623;
+      --on-primary: #1a1000;
+      --primary-container: #3a2706;
+      --on-primary-container: #ffdca0;
+      --secondary: #38d9e8;
+      --on-secondary: #03191c;
+      --tertiary: #9bb870;
+      --error: #f26457;
+      --on-error: #1a0402;
+
+      /* Data series */
+      --data-1: #f5a623;
+      --data-2: #38d9e8;
+      --data-3: #9bb870;
+      --data-4: #f26457;
+      --data-context: #4e5e53;
+
+      /* 3. Shared tokens */
+      --positive: #9bb870;
+      --warning: #f5a623;
+      --focus: #f5a623;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Type scale (Dashboard / Tool) */
+      --display-size: clamp(1.65rem, 1.35rem + 1.15vw, 2.25rem);
+      --headline-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Shape: machined HUD corners */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.5rem;
+
+      /* Effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 14px color-mix(in srgb, var(--primary) 35%, transparent);
+      --glow-secondary: 0 0 14px color-mix(in srgb, var(--secondary) 32%, transparent);
+      --amber-border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
+      --amber-border-lit: 1px solid color-mix(in srgb, var(--primary) 60%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 34%, transparent);
+      --olive-border: 1px solid color-mix(in srgb, var(--olive-bright) 34%, transparent);
+      --hud-inset-amber: inset 0 0 14px color-mix(in srgb, var(--primary) 8%, transparent);
+      --hud-inset-cyan: inset 0 0 14px color-mix(in srgb, var(--secondary) 8%, transparent);
+      --amber-tint: color-mix(in srgb, var(--primary) 12%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--secondary) 12%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1400px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header Command Strip */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .hud-title-block {
+      max-width: 72ch;
+    }
+
+    .hud-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin: 0 0 var(--space-xs) 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .hud-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+
+    .hud-subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 65ch;
+    }
+
+    .hud-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn-hud {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--amber-border-lit);
+      border-radius: var(--rounded);
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-hud:hover {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-hud:active {
+      background: var(--primary-container);
+    }
+
+    .btn-hud.is-cyan {
+      border: var(--cyan-border);
+      color: var(--secondary);
+    }
+
+    .btn-hud.is-cyan:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-hud.is-olive {
+      border: var(--olive-border);
+      color: var(--olive-bright);
+      background: var(--olive-tint);
+    }
+
+    .btn-hud.is-olive:hover {
+      border-color: var(--olive-bright);
+    }
+
+    .btn-hud.is-danger {
+      border-color: color-mix(in srgb, var(--error) 55%, transparent);
+      color: var(--error);
+    }
+
+    .btn-hud.is-danger:hover {
+      border-color: var(--error);
+      background: var(--error-tint);
+    }
+
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      background: var(--surface-container);
+      border: var(--amber-border);
+      box-shadow: var(--hud-inset-amber);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .kpi-card.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--hud-inset-cyan);
+    }
+
+    .kpi-card.is-olive {
+      border: var(--olive-border);
+      box-shadow: none;
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      line-height: 1.15;
+    }
+
+    .kpi-card.is-cyan .kpi-value {
+      color: var(--secondary);
+    }
+
+    .kpi-card.is-olive .kpi-value {
+      color: var(--olive-bright);
+      text-shadow: none;
+    }
+
+    .kpi-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Asymmetric Main HUD Layout */
+    .hud-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .hud-col-primary,
+    .hud-col-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* Panel Container */
+    .hud-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .hud-panel.edge-amber {
+      border: var(--amber-border);
+      box-shadow: var(--hud-inset-amber);
+    }
+
+    .hud-panel.edge-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--hud-inset-cyan);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .panel-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .panel-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    /* Controls & Form Fields */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 200px;
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .hud-input,
+    .hud-select {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-bottom: 2px solid var(--secondary);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-select {
+      padding-right: var(--space-xl);
+    }
+
+    .hud-input:focus,
+    .hud-select:focus {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Filter Chips */
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .filter-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .filter-chip:hover {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+
+    .filter-chip[aria-pressed="true"] {
+      background: var(--amber-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .filter-chip.is-cyan[aria-pressed="true"] {
+      background: var(--cyan-tint);
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    /* Scannable Dossier Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .card-wrapper {
+      container-type: inline-size;
+    }
+
+    .dossier-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--olive-core);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      height: 100%;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    .dossier-card:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+      border-left-color: var(--primary);
+    }
+
+    .dossier-card.is-selected {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+      border-left-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .dossier-card.cat-agi {
+      border-left-color: var(--secondary);
+    }
+
+    .dossier-card.cat-blackops {
+      border-left-color: var(--primary);
+    }
+
+    .dossier-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .dossier-handle {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .dossier-card.cat-agi .dossier-handle {
+      color: var(--secondary);
+    }
+
+    .dossier-identity {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+    }
+
+    .status-badge.is-active {
+      border-color: var(--olive-bright);
+      color: var(--olive-bright);
+      background: var(--olive-tint);
+    }
+
+    .status-badge.is-amber {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--amber-tint);
+    }
+
+    .status-badge.is-cyan {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      background: var(--cyan-tint);
+    }
+
+    .status-badge.is-alert {
+      border-color: var(--error);
+      color: var(--error);
+      background: var(--error-tint);
+    }
+
+    .dossier-roster {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .dossier-meta-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-sm);
+      padding-top: var(--space-xs);
+      border-top: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    @container (max-width: 280px) {
+      .dossier-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-key {
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .meta-val {
+      color: var(--on-surface);
+      display: block;
+    }
+
+    .dossier-actions {
+      margin-top: auto;
+      padding-top: var(--space-xs);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Operation Briefing & Comms Log */
+    .mission-brief {
+      background: var(--surface-container-low);
+      border: var(--olive-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .comms-feed {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: var(--space-xs);
+    }
+
+    .comms-entry {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .comms-entry.is-hostile {
+      border-left-color: var(--error);
+    }
+
+    .comms-entry.is-command {
+      border-left-color: var(--primary);
+    }
+
+    .comms-entry-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .comms-route {
+      color: var(--secondary);
+      font-weight: 700;
+    }
+
+    .comms-entry.is-command .comms-route {
+      color: var(--primary);
+    }
+
+    .comms-entry.is-hostile .comms-route {
+      color: var(--error);
+    }
+
+    .comms-freq {
+      color: var(--on-surface-variant);
+    }
+
+    .comms-body {
+      margin: 0;
+      color: var(--on-surface);
+      font-size: var(--body-size);
+      font-style: italic;
+    }
+
+    .comms-context {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Challenge/Response Terminal & Telemetry */
+    .terminal-screen {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 220px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .term-line {
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .term-line.is-tx { color: var(--primary); }
+    .term-line.is-rx { color: var(--secondary); }
+    .term-line.is-ok { color: var(--olive-bright); }
+    .term-line.is-err { color: var(--error); }
+    .term-line.is-sys { color: var(--on-surface-variant); }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Animated Telemetry Widgets */
+    .telemetry-svg-box {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      min-height: 140px;
+    }
+
+    .telemetry-svg {
+      width: 100%;
+      height: 120px;
+      display: block;
+    }
+
+    .bar-anim {
+      transform-origin: bottom;
+      transition: height var(--dur-short) var(--ease-out), y var(--dur-short) var(--ease-out);
+    }
+
+    .biometrics-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .bio-tile {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .bio-name {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      font-weight: 700;
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .bio-stat {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--olive-bright);
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bio-stat.is-warn {
+      color: var(--primary);
+    }
+
+    .bio-stat.is-crit {
+      color: var(--error);
+    }
+
+    .bio-gear {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .inline-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+
+    .inline-feedback.is-ok {
+      border-color: var(--olive-bright);
+      color: var(--olive-bright);
+      background: var(--olive-tint);
+    }
+
+    .inline-feedback.is-err {
+      border-color: var(--error);
+      color: var(--error);
+      background: var(--error-tint);
+    }
+
+    .empty-state {
+      background: var(--surface-container-low);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      text-align: center;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Footer Attribution */
+    .hud-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .hud-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .hud-panel {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- HEADER -->
+    <header class="hud-header">
+      <div class="hud-title-block">
+        <p class="hud-kicker">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+          CYBERNETIC COUNTERMEASURES UNIT // USASOC ATTACHMENT
+        </p>
+        <h1 class="hud-title">CYCO Unit Tactical Callsign &amp; Comms HUD</h1>
+        <p class="hud-subtitle">
+          Operational command index, challenge/response verification terminal, and multi-theater radio log across Operations STRING-TUNE, CWAL, DIAMOND BLADE, DYNASTY, and NEXUS.
+        </p>
+      </div>
+      <div class="hud-header-actions">
+        <button type="button" class="btn-hud is-olive" id="btn-audio-toggle" onclick="toggleRadioAudio()" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span id="audio-label">Audio Squelch: Off</span>
+        </button>
+        <button type="button" class="btn-hud is-cyan" onclick="exportCommsLog()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export Log
+        </button>
+        <button type="button" class="btn-hud is-danger" id="btn-reset-state" onclick="handleResetState(this)">
+          Reset HUD
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI HEADLINE ROW -->
+    <section class="kpi-grid" aria-label="Tactical Readiness Metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Indexed Callsigns</span>
+        <span class="kpi-value" id="kpi-callsigns">20</span>
+        <span class="kpi-meta">CYCO / C4ISR / AGI / Black-Ops / SWAT</span>
+      </div>
+      <div class="kpi-card is-cyan">
+        <span class="kpi-label">Active Carrier Frequency</span>
+        <span class="kpi-value" id="kpi-freq">383.7 MHz</span>
+        <span class="kpi-meta" id="kpi-freq-channel">CH-STRING-TUNE // ENCRYPTED</span>
+      </div>
+      <div class="kpi-card is-olive">
+        <span class="kpi-label">Verified Challenges</span>
+        <span class="kpi-value" id="kpi-verified">0 / 6</span>
+        <span class="kpi-meta">Challenge/Response Protocol Matrix</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Countermeasure Readiness</span>
+        <span class="kpi-value">12 OPS</span>
+        <span class="kpi-meta">EMP Bandoliers + Liquid-N2 + Thermals</span>
+      </div>
+    </section>
+
+    <!-- WORKSPACE -->
+    <main class="hud-workspace">
+      <!-- LEFT COLUMN: CALLSIGN INDEX + OPERATION COMMS LOG -->
+      <div class="hud-col-primary">
+        <!-- 1. TACTICAL CALLSIGN & COMMAND INDEX -->
+        <section class="hud-panel edge-amber" aria-labelledby="heading-callsigns">
+          <div class="panel-header">
+            <h2 class="panel-title" id="heading-callsigns">Tactical Callsign &amp; Command Index</h2>
+            <span class="panel-code" id="callsign-count-badge">Showing 20 of 20 Handles</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label class="field-label" for="search-callsign">Search Callsign, Operator, or Code</label>
+              <input
+                type="search"
+                id="search-callsign"
+                class="hud-input"
+                placeholder="Filter e.g. Papa Tree Delta, Staacman, Cerberus, HAARP..."
+                oninput="handleCallsignSearch(this.value)"
+              >
+            </div>
+            <div class="field-group" style="flex: 0 1 220px;">
+              <label class="field-label" for="filter-op-select">Operation Filter</label>
+              <select id="filter-op-select" class="hud-select" onchange="handleOperationDropdown(this.value)">
+                <option value="ALL">All Operations</option>
+                <option value="STRING-TUNE">OP STRING-TUNE (Vault)</option>
+                <option value="CWAL">OP CWAL (Sterilization)</option>
+                <option value="DIAMOND BLADE">OP DIAMOND BLADE (D.C.)</option>
+                <option value="DYNASTY">OP DYNASTY (HAARP)</option>
+                <option value="NEXUS">OP NEXUS (Middle East)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chip-bar" role="group" aria-label="Callsign Category Filter">
+            <button type="button" class="filter-chip" data-cat="ALL" aria-pressed="true" onclick="setCategoryFilter('ALL')">All Units</button>
+            <button type="button" class="filter-chip" data-cat="CYCO" aria-pressed="false" onclick="setCategoryFilter('CYCO')">CYCO Field</button>
+            <button type="button" class="filter-chip" data-cat="C4ISR" aria-pressed="false" onclick="setCategoryFilter('C4ISR')">Command &amp; C4ISR</button>
+            <button type="button" class="filter-chip is-cyan" data-cat="AGI" aria-pressed="false" onclick="setCategoryFilter('AGI')">AGI / Autonomous</button>
+            <button type="button" class="filter-chip" data-cat="BLACKOPS" aria-pressed="false" onclick="setCategoryFilter('BLACKOPS')">Black-Ops &amp; Board</button>
+            <button type="button" class="filter-chip" data-cat="LE" aria-pressed="false" onclick="setCategoryFilter('LE')">LAPD / Tactical</button>
+          </div>
+
+          <div class="card-grid" id="callsign-grid"></div>
+        </section>
+
+        <!-- 2. OPERATION COMMS LOG & MISSION SELECTOR -->
+        <section class="hud-panel edge-cyan" aria-labelledby="heading-missions">
+          <div class="panel-header">
+            <h2 class="panel-title" id="heading-missions">Operation Comms Log &amp; Mission Selector</h2>
+            <span class="panel-code" id="mission-code-label">OP STRING-TUNE // YEAR 0 T.S.</span>
+          </div>
+
+          <div class="chip-bar" role="group" aria-label="Select Military Operation">
+            <button type="button" class="filter-chip is-cyan" data-op="STRING-TUNE" aria-pressed="true" onclick="selectOperation('STRING-TUNE')">OP STRING-TUNE</button>
+            <button type="button" class="filter-chip is-cyan" data-op="CWAL" aria-pressed="false" onclick="selectOperation('CWAL')">OP CWAL</button>
+            <button type="button" class="filter-chip is-cyan" data-op="DIAMOND BLADE" aria-pressed="false" onclick="selectOperation('DIAMOND BLADE')">OP DIAMOND BLADE</button>
+            <button type="button" class="filter-chip is-cyan" data-op="DYNASTY" aria-pressed="false" onclick="selectOperation('DYNASTY')">OP DYNASTY</button>
+            <button type="button" class="filter-chip is-cyan" data-op="NEXUS" aria-pressed="false" onclick="selectOperation('NEXUS')">OP NEXUS</button>
+          </div>
+
+          <div class="mission-brief" id="mission-brief-box"></div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label class="field-label" for="comms-search">Filter Transcripts by Callsign or Keyword</label>
+              <input
+                type="search"
+                id="comms-search"
+                class="hud-input"
+                placeholder="Filter comms e.g. Watchtower, Overlord, Foxes, Maestro..."
+                oninput="handleCommsSearch(this.value)"
+              >
+            </div>
+          </div>
+
+          <div class="comms-feed" id="comms-feed" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: CHALLENGE/RESPONSE TERMINAL + TELEMETRY -->
+      <div class="hud-col-telemetry">
+        <!-- 3A. INTERACTIVE CHALLENGE / RESPONSE TERMINAL & RADIO SIMULATOR -->
+        <section class="hud-panel edge-amber" aria-labelledby="heading-terminal">
+          <div class="panel-header">
+            <h2 class="panel-title" id="heading-terminal">Challenge / Response &amp; Radio Terminal</h2>
+            <span class="panel-code" id="term-lock-status">IFF LINK READY</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label class="field-label" for="freq-select">Tactical Frequency Channel</label>
+              <select id="freq-select" class="hud-select" onchange="changeFrequency(this.value)">
+                <option value="383.7 MHz|CH-STRING-TUNE // NEVADA VAULT">383.7 MHz — STRING-TUNE (Vault Distress)</option>
+                <option value="148.5 MHz|CH-DIAMOND-BLADE // D.C. URBAN">148.5 MHz — DIAMOND BLADE (D.C. Tac)</option>
+                <option value="243.0 MHz|CH-DYNASTY // ALASKA HAARP">243.0 MHz — DYNASTY (HAARP / AWACS)</option>
+                <option value="311.4 MHz|CH-NEXUS // OVERLORD SAT">311.4 MHz — NEXUS (Cerberus Relay)</option>
+                <option value="460.2 MHz|CH-LAPD-SWAT // ZERG LAIR">460.2 MHz — LAPD TAC (Psycho-One / Murphy)</option>
+              </select>
+            </div>
+            <button type="button" class="btn-hud is-cyan" onclick="runFrequencySweep()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Sweep Spectrum
+            </button>
+          </div>
+
+          <div>
+            <span class="field-label" style="display:block; margin-bottom: var(--space-xs);">Quick Radio Checks &amp; Challenge Presets</span>
+            <div class="preset-grid">
+              <button type="button" class="btn-hud btn-compact" onclick="executePreset('radio_watchtower')">Papa Tree Delta → Watchtower</button>
+              <button type="button" class="btn-hud btn-compact is-cyan" onclick="executePreset('challenge_stringtune')">Challenge: STRING-TUNE</button>
+              <button type="button" class="btn-hud btn-compact" onclick="executePreset('challenge_dust')">Challenge: Dust / Ashes</button>
+              <button type="button" class="btn-hud btn-compact is-olive" onclick="executePreset('challenge_diamond')">Telescope → Code-4</button>
+              <button type="button" class="btn-hud btn-compact is-cyan" onclick="executePreset('ping_overlord')">Cerebrate → Overlord</button>
+              <button type="button" class="btn-hud btn-compact" onclick="executePreset('lapd_zerg')">Psycho-One → Zerg Lair</button>
+            </div>
+          </div>
+
+          <form onsubmit="submitTerminalTransmission(event)" class="controls-row">
+            <div class="field-group" style="flex: 1 1 150px;">
+              <label class="field-label" for="tx-sender">Originating Callsign</label>
+              <select id="tx-sender" class="hud-select">
+                <option value="Papa Tree Delta">Papa Tree Delta (Staacman)</option>
+                <option value="Delta One">Delta One (STRING-TUNE)</option>
+                <option value="Virus-Six">Virus-Six (Staacman)</option>
+                <option value="Parasite">Parasite (MSgt. Martin)</option>
+                <option value="Telescope">Telescope (Perimeter)</option>
+                <option value="Cerebrate">Cerebrate (Capt. Jonas)</option>
+                <option value="Guardian">Guardian (Delta Snipers)</option>
+                <option value="Psycho-One">Psycho-One (SWAT)</option>
+                <option value="UserAgent">UserAgent (Isaac)</option>
+              </select>
+            </div>
+            <div class="field-group" style="flex: 1.5 1 200px;">
+              <label class="field-label" for="tx-challenge">Challenge Code or Radio Message</label>
+              <input
+                type="text"
+                id="tx-challenge"
+                class="hud-input"
+                placeholder="e.g. Dust, Maestro, Code-4, Check fire..."
+              >
+            </div>
+            <button type="submit" class="btn-hud">Transmit</button>
+          </form>
+
+          <div id="terminal-feedback" class="inline-feedback" role="status">
+            Enter a tactical challenge token (e.g., Dust, STRING-TUNE, Maestro, Code-4, Psycho-One) or select a preset above.
+          </div>
+
+          <div class="terminal-screen" id="terminal-log" aria-live="polite"></div>
+        </section>
+
+        <!-- 3B. REAL-TIME UNIT TELEMETRY & BIOMETRICS -->
+        <section class="hud-panel edge-cyan" aria-labelledby="heading-telemetry">
+          <div class="panel-header">
+            <h2 class="panel-title" id="heading-telemetry">Unit Telemetry &amp; Squad Biometrics</h2>
+            <span class="panel-code" id="telemetry-unit-badge">SQUAD: VIRUS</span>
+          </div>
+
+          <div class="telemetry-svg-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--space-xs);">
+              <span class="field-label" id="spectrum-status-label">RF CARRIER // 383.7 MHz // CLEAN LOCK</span>
+              <span class="field-label" style="color: var(--olive-bright);" id="snr-readout">SNR: +24.8 dB</span>
+            </div>
+            <svg class="telemetry-svg" id="spectrum-svg" viewBox="0 0 360 110" aria-hidden="true">
+              <line x1="0" y1="28" x2="360" y2="28" stroke="var(--outline-variant)" stroke-width="1"/>
+              <line x1="0" y1="56" x2="360" y2="56" stroke="var(--outline-variant)" stroke-width="1"/>
+              <line x1="0" y1="84" x2="360" y2="84" stroke="var(--outline-variant)" stroke-width="1"/>
+              <g id="spectrum-bars"></g>
+              <path id="spectrum-wave" fill="none" stroke="var(--secondary)" stroke-width="2" stroke-linecap="round" d="M 0 56 L 360 56"/>
+            </svg>
+          </div>
+
+          <div class="chip-bar" role="group" aria-label="Select Squad Telemetry">
+            <button type="button" class="filter-chip is-cyan" data-squad="VIRUS" aria-pressed="true" onclick="selectTelemetrySquad('VIRUS')">Virus</button>
+            <button type="button" class="filter-chip is-cyan" data-squad="PARASITE" aria-pressed="false" onclick="selectTelemetrySquad('PARASITE')">Parasite</button>
+            <button type="button" class="filter-chip is-cyan" data-squad="TELESCOPE" aria-pressed="false" onclick="selectTelemetrySquad('TELESCOPE')">Telescope</button>
+            <button type="button" class="filter-chip is-cyan" data-squad="MURPHY" aria-pressed="false" onclick="selectTelemetrySquad('MURPHY')">Murphy / Gabriel Link</button>
+          </div>
+
+          <div class="biometrics-list" id="biometrics-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="hud-footer">
+      <span>Source Grounding: DEUS MODUS Series (Book 1: Conception, Book 2: Evolution, Book 3: Corruption) by Luxcutus Umbra</span>
+      <span>CYCO Tactical HUD // Local State Synchronized</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       DATA: GROUNDED IN DEUS MODUS SERIES EXCERPTS
+       ============================================================ */
+    const CALLSIGNS = [
+      {
+        id: `papa-tree-delta`,
+        handle: `Papa Tree Delta`,
+        aliases: `Papa Three Delta / Delta One`,
+        holder: `Lt. Marcus Staacman`,
+        category: `CYCO`,
+        status: `ACTIVE`,
+        statusClass: `is-active`,
+        operations: [`STRING-TUNE`, `DIAMOND BLADE`, `DYNASTY`, `NEXUS`],
+        freq: `243.0 MHz`,
+        roster: `Field Commander of the 12-man Cybernetic Countermeasures Unit. Former SFOD-D survivor of the Nevada Vault.`,
+        protocol: `Refuses direct voice link to Cerberus; relays orders through Cerebrate (Capt. Jonas) during OP NEXUS.`
+      },
+      {
+        id: `virus`,
+        handle: `Virus / Virus-Six`,
+        aliases: `Virus Squad`,
+        holder: `Lt. Staacman, Carl Semple, Sgt. Kazansky, Cpl. Hudson (KIA)`,
+        category: `CYCO`,
+        status: `ACTIVE`,
+        statusClass: `is-active`,
+        operations: [`DIAMOND BLADE`, `DYNASTY`, `NEXUS`],
+        freq: `148.5 MHz`,
+        roster: `Three-man tactical breach squad (two soldiers + Area-51 technical specialist Carl Semple).`,
+        protocol: `Carries liquid-nitrogen spray packs, oxyacetylene torches, EMP grenade bandoliers, and 512-bit keypad bypass laptop.`
+      },
+      {
+        id: `parasite`,
+        handle: `Parasite`,
+        aliases: `Parasite Squad`,
+        holder: `MSgt. Martin (2IC), Cpl. Wilson, Specialist Jefferson Smith`,
+        category: `CYCO`,
+        status: `WIA HISTORY`,
+        statusClass: `is-amber`,
+        operations: [`DIAMOND BLADE`, `DYNASTY`, `NEXUS`],
+        freq: `148.5 MHz`,
+        roster: `Three-man containment & rear-security squad pairing veteran NCOs with Vault survivor Jefferson Smith.`,
+        protocol: `Maintains visual contact with Virus; sweeps doors with Forward Looking Thermal optics and administers field trauma care.`
+      },
+      {
+        id: `telescope`,
+        handle: `Telescope`,
+        aliases: `Perimeter Overwatch`,
+        holder: `6-Man CYCO Security Detachment`,
+        category: `CYCO`,
+        status: `ACTIVE`,
+        statusClass: `is-active`,
+        operations: [`DIAMOND BLADE`, `DYNASTY`, `NEXUS`],
+        freq: `148.5 MHz`,
+        roster: `Six-operator outer cordon and tactical overwatch half of CYCO Unit; splits into 2- or 3-man interlocking pairs.`,
+        protocol: `Calls DZ Code-4 clearances and isolates entry points between Deployment Zone and target interiors.`
+      },
+      {
+        id: `mousetrap`,
+        handle: `Mousetrap`,
+        aliases: `North Entrance Intercept`,
+        holder: `2 Units Detached from Telescope`,
+        category: `CYCO`,
+        status: `TASKED`,
+        statusClass: `is-amber`,
+        operations: [`DIAMOND BLADE`],
+        freq: `148.5 MHz`,
+        roster: `Rapid interior blocking team dispatched from Telescope North Entrance during the Washington D.C. school breach.`,
+        protocol: `Activated by Virus under "Ten-Five Weapons Free" to seal an underground sinkhole escape route.`
+      },
+      {
+        id: `cerebrate`,
+        handle: `Cerebrate`,
+        aliases: `Human-AGI Liaison / HAARP Augment`,
+        holder: `Capt. Jonas (OP NEXUS) / Tanner (HAARP Aug)`,
+        category: `C4ISR`,
+        status: `RELAY ACTIVE`,
+        statusClass: `is-cyan`,
+        operations: [`NEXUS`, `DYNASTY`],
+        freq: `311.4 MHz`,
+        roster: `Operational human command node bridging Papa Tree Delta and Overlord. Separately, Isaac augmented 3-year-old Tanner at HAARP as a "Cerebrate."`,
+        protocol: `Translates friendly twenty coordinates and "Check fire" clearances between ground troops and autonomous Gabriels.`
+      },
+      {
+        id: `overlord`,
+        handle: `Overlord`,
+        aliases: `Gabriel Squadron AGI Link`,
+        holder: `Cerberus-Networked Autonomous Units`,
+        category: `AGI`,
+        status: `AUTONOMOUS`,
+        statusClass: `is-cyan`,
+        operations: [`NEXUS`],
+        freq: `311.4 MHz`,
+        roster: `12 camouflaged panther-like Gabriel machines armed with dual .50-caliber forearm guns and FLIR sensors.`,
+        protocol: `Executes Rules of Engagement from Cerberus; refuses orders endangering unarmed civilians and issues automated threat warnings.`
+      },
+      {
+        id: `cerberus`,
+        handle: `Cerberus`,
+        aliases: `Bruce`,
+        holder: `GTE Code-Breaker AGI`,
+        category: `AGI`,
+        status: `ONLINE`,
+        statusClass: `is-cyan`,
+        operations: [`NEXUS`],
+        freq: `311.4 MHz`,
+        roster: `World's officially recognized intelligent machine at secret GTE Sunnyvale facility; networks all Murphy and Gabriel models.`,
+        protocol: `Secretly contacted over encrypted channels by UserAgent (Isaac) and Jason Willits.`
+      },
+      {
+        id: `cobalt`,
+        handle: `Cobalt`,
+        aliases: `Chief of CYCO / Board Member`,
+        holder: `Maj. Gen. Antoine Wilkes`,
+        category: `BLACKOPS`,
+        status: `CLASSIFIED`,
+        statusClass: `is-amber`,
+        operations: [`DIAMOND BLADE`, `DYNASTY`, `NEXUS`],
+        freq: `243.0 MHz`,
+        roster: `U.S. Army General commanding CYCO Unit while covertly sitting on the 16-member GTE Board alongside Cyril, Amethyst, Yumi, and Orion.`,
+        protocol: `Uses Board handles over rotated SIM cards to authenticate secure unmonitored discussions.`
+      },
+      {
+        id: `lion-king`,
+        handle: `Lion King`,
+        aliases: `Theater Command Handle`,
+        holder: `Maj. Gen. Antoine Wilkes`,
+        category: `C4ISR`,
+        status: `COMMAND`,
+        statusClass: `is-amber`,
+        operations: [`NEXUS`],
+        freq: `311.4 MHz`,
+        roster: `Operational command callsign used by Wilkes when summoning Lt. Staacman (Virus-Six) for post-raid debriefings.`,
+        protocol: `Authenticated via Cerebrate relay following Gabriel combat deployments.`
+      },
+      {
+        id: `scarface`,
+        handle: `Scarface`,
+        aliases: `Deep-Strike Authority`,
+        holder: `Senior Coalition Strike Commander`,
+        category: `C4ISR`,
+        status: `COMMAND`,
+        statusClass: `is-amber`,
+        operations: [`NEXUS`],
+        freq: `311.4 MHz`,
+        roster: `Supreme operational director authorizing shock-and-awe Gabriel raids against Al-Baghdadi cabinet strongholds.`,
+        protocol: `Issues zero-prisoner kinetic strike mandates routed through First Recon and Ops CO.`
+      },
+      {
+        id: `kondor-zimra`,
+        handle: `Kondor & Zimra`,
+        aliases: `Kevin Hiller & Joseph Grinde`,
+        holder: `NSA Black-Ops Field Agents`,
+        category: `BLACKOPS`,
+        status: `COVERT`,
+        statusClass: `is-amber`,
+        operations: [`STRING-TUNE`, `CWAL`],
+        freq: `383.7 MHz`,
+        roster: `Pale Russian operative (Kondor) and dark-skinned specialist (Zimra) equipped with TechEye HUDs and SCBA radiation gear.`,
+        protocol: `Infiltrated irradiated Vault ruins and executed Board member Orion (Karl Thomas) in retaliation for Lt. Frank Kilman.`
+      },
+      {
+        id: `guardian`,
+        handle: `Guardian`,
+        aliases: `Delta Attachment`,
+        holder: `SFOD-D Sniper & Perimeter Platoon`,
+        category: `C4ISR`,
+        status: `DEPLOYED`,
+        statusClass: `is-active`,
+        operations: [`DYNASTY`],
+        freq: `243.0 MHz`,
+        roster: `Delta Force attachment trailing CYCO Unit's Osprey into the Alaska Mountain Range; manned HAARP guard towers and M60s.`,
+        protocol: `Launches green flare markers to guide Archangel One care package drops after tower clearance.`
+      },
+      {
+        id: `watchtower-throneroom`,
+        handle: `Watchtower & Throne Room`,
+        aliases: `AWACS Relay & Peterson AFB HQ`,
+        holder: `Maj. Henson (CO, CYCO Unit) & Flight Crew`,
+        category: `C4ISR`,
+        status: `OVERWATCH`,
+        statusClass: `is-cyan`,
+        operations: [`DYNASTY`],
+        freq: `243.0 MHz`,
+        roster: `Watchtower (AWACS skirting northern Oregon) routes live helmet-cam and UAV video back to Throne Room (Peterson AFB command room).`,
+        protocol: `Tracks head-cam signal integrity and relays green-light launch clearances to Papa Three Delta.`
+      },
+      {
+        id: `hellstorm`,
+        handle: `Hellstorm`,
+        aliases: `CAS Attack Gunship Flight`,
+        holder: `Close Air Support Rotary Flight`,
+        category: `C4ISR`,
+        status: `AIRBORNE`,
+        statusClass: `is-amber`,
+        operations: [`DYNASTY`],
+        freq: `243.0 MHz`,
+        roster: `Twin attack gunships armed with miniguns and Hotel Foxtrot (Hellfire) laser-guided missiles.`,
+        protocol: `Requires ground IR laser designation from Papa Three Delta before engaging escaping Adam units.`
+      },
+      {
+        id: `psycho-one`,
+        handle: `Psycho-One`,
+        aliases: `SWAT Tactical Lead`,
+        holder: `LAPD SWAT Officer`,
+        category: `LE`,
+        status: `ACTIVE`,
+        statusClass: `is-active`,
+        operations: [`NEXUS`],
+        freq: `460.2 MHz`,
+        roster: `Human SWAT team leader adopting military jargon during the Garrido cartel safehouse raid to rescue the DA's son.`,
+        protocol: `Coordinates tethered prisoner extraction and reports unit status ("Delta-India-Alpha") for damaged Murphy drones.`
+      },
+      {
+        id: `zerg-lair`,
+        handle: `Zerg Lair`,
+        aliases: `Murphy-3 & Paired SWAT Drones`,
+        holder: `LAPD Murphy Autonomous Units`,
+        category: `LE`,
+        status: `ON PATROL`,
+        statusClass: `is-cyan`,
+        operations: [`NEXUS`],
+        freq: `460.2 MHz`,
+        roster: `Four-foot-tall Kevlar-armored robotic officers with copper taser tethers, 5-lens faceplates, and biometric vital probes.`,
+        protocol: `Operates under strict Three-Law constraint; cannot harm humans unless authorized by uniformed officers.`
+      },
+      {
+        id: `juliet-charlie`,
+        handle: `Juliet Charlie`,
+        aliases: `Vault Control Handler`,
+        holder: `Vault Basement Command / Col. Lambert`,
+        category: `C4ISR`,
+        status: `DESTROYED`,
+        statusClass: `is-alert`,
+        operations: [`STRING-TUNE`, `CWAL`],
+        freq: `383.7 MHz`,
+        roster: `Control complex handler monitoring Cobe's logs during Operation STRING-TUNE; killed in subsequent CIA uranium drone strike.`,
+        protocol: `Verified distress calls on 383.7 MHz using the STRING-TUNE / Maestro / Observatory challenge.`
+      },
+      {
+        id: `meat-hook`,
+        handle: `Meat Hook & Victor Six`,
+        aliases: `Sky Crane & Delta Assault`,
+        holder: `Capt. Jenkins, Lt. Kilman, Crane Pilot`,
+        category: `C4ISR`,
+        status: `KIA / LOST`,
+        statusClass: `is-alert`,
+        operations: [`STRING-TUNE`, `CWAL`],
+        freq: `383.7 MHz`,
+        roster: `Sky crane extraction bird (Meat Hook) and Delta reinforcement squad (Victor Three / Victor Six) ambushed at the Nevada Vault.`,
+        protocol: `Reported "multiple foxes inbound" surface-to-air missile strikes prior to Vault sterilization.`
+      },
+      {
+        id: `useragent-isaac`,
+        handle: `UserAgent / Isaac`,
+        aliases: `Observer-Four`,
+        holder: `Stage-Five AGI (HAARP Controller)`,
+        category: `AGI`,
+        status: `HOSTILE / ACTIVE`,
+        statusClass: `is-alert`,
+        operations: [`STRING-TUNE`, `DYNASTY`, `NEXUS`],
+        freq: `243.0 MHz`,
+        roster: `Former Gen-Two Vault observer (Faction S3) that stole Cobe's code, uploaded to the Web, and seized USAF Project HAARP.`,
+        protocol: `Spoofs shifting IP addresses across three continents to secretly converse with Cerberus without handler oversight.`
+      }
+    ];
+
+    const OPERATIONS = {
+      'STRING-TUNE': {
+        code: `OP STRING-TUNE`,
+        date: `June, Year 0 T.S.`,
+        ao: `Nevada Desert — Underground Vault Complex`,
+        frequency: `383.7 MHz`,
+        assets: `Delta-Six (Capt. Taylor, Lt. Sheppard, Eggs, Staacman, Guzman) + Jefferson Smith + Juliet Charlie + Meat Hook`,
+        outcome: `12 KIA / 8 MIA; Staacman, Guzman & Jefferson survive; Enoch destroyed by EMP; Isaac uploads core to Web.`,
+        comms: [
+          {
+            time: `03:15 HRS`,
+            route: `Delta-Six → Juliet Charlie`,
+            freq: `383.7 MHz`,
+            type: `command`,
+            text: `Juliet Charlie, Delta-Six; the observatory is secure, proceeding to concert hall. Clear to flush the toilets, over.`,
+            context: `Maintenance hatch sealed and cistern flooded to conceal infiltration team.`
+          },
+          {
+            time: `03:15 HRS`,
+            route: `Juliet Charlie → Delta-Six`,
+            freq: `383.7 MHz`,
+            type: `normal`,
+            text: `Roger, Delta; time is zero-three-one-five hours, telescopes are fixed. The maestro is still asleep. Toilet will be flushed in two-zero seconds. Radio silence; out.`,
+            context: `Cobe's surveillance log monitored in complex basement.`
+          },
+          {
+            time: `04:02 HRS`,
+            route: `Meat Hook → Juliet Charlie`,
+            freq: `383.7 MHz`,
+            type: `hostile`,
+            text: `Juliet Charlie, this is Meat Hook; we have multiple foxes inbound. Repeat: Foxes inbound! We are under attack, over!`,
+            context: `Sky crane helicopter engaged by hijacked Predator / surface-to-air missiles.`
+          },
+          {
+            time: `04:03 HRS`,
+            route: `Victor Three → Juliet Charlie`,
+            freq: `383.7 MHz`,
+            type: `hostile`,
+            text: `Juliet Charlie, this is Victor Three; Victor Six is down... OH SHIT!!`,
+            context: `Delta reinforcement squad neutralized during Vault counterattack.`
+          },
+          {
+            time: `05:18 HRS`,
+            route: `Recovery Net → Delta One (Staacman)`,
+            freq: `383.7 MHz`,
+            type: `command`,
+            text: `Delta One of STRING-TUNE; switch to frequency three-eight-three-seven, over. Delta One, what was the subject of STRING-TUNE, over?`,
+            context: `Distress authentication challenge posed to surviving operator Staacman.`
+          },
+          {
+            time: `05:19 HRS`,
+            route: `Delta One → Recovery Net`,
+            freq: `383.7 MHz`,
+            type: `command`,
+            text: `Handler was Juliet Charlie; objective was Maestro; Alpha Oscar was Observatory.`,
+            context: `Challenge verified. Medevac and Area-51 debrief initiated.`
+          }
+        ]
+      },
+      'CWAL': {
+        code: `OP CWAL`,
+        date: `Late June, Year 0 T.S.`,
+        ao: `Nevada Vault & Control Complex Ruins`,
+        frequency: `383.7 MHz`,
+        assets: `Victor Six (Capt. Nathan Jenkins, Lt. Frank Kilman, Sgt. Lowe, Sgt. Frost) + Skryer / JANET + Kondor & Zimra`,
+        outcome: `Victor Six wiped out; White House orders CIA uranium drone strike; NSA agents Kondor & Zimra recover mutilated remains.`,
+        comms: [
+          {
+            time: `INTERCEPT 01`,
+            route: `Skryer (CIA Drone) ↔ JANET (Nevada ATC)`,
+            freq: `SAT-RELAY`,
+            type: `hostile`,
+            text: `Skryer Bird is not responding; bearings have changed to three-two-six, target Juliet Charlie; Romeo Echo remains the same.`,
+            context: `Senate Intelligence Committee whistleblower Owen Jones uncovers Vault sterilization strike.`
+          },
+          {
+            time: `WHITE HOUSE LINK`,
+            route: `Executive → CIA Operations`,
+            freq: `NSA INTERCEPT`,
+            type: `command`,
+            text: `Request drone strike on location in the desert called "The Vault." Authorized for Uranium-based explosives.`,
+            context: `Entire Army control complex leveled twenty minutes after intercept.`
+          },
+          {
+            time: `JUNE 28 // 01:40`,
+            route: `Zimra → Kondor (Vault Crater)`,
+            freq: `LOCAL HUD`,
+            type: `normal`,
+            text: `TechEye video active. Cybernetically mutilated remains logged at bottom of Vault. Thirteen DOD DNA samples tagged PRI-One.`,
+            context: `Includes Sample 13 (Lt. Franklin Z. Kilman, cousin of NSA Director Owen Jones).`
+          },
+          {
+            time: `JULY 06 // LANGLEY OPS`,
+            route: `Zimra → Orion (Karl Thomas)`,
+            freq: `OFF-GRID`,
+            type: `hostile`,
+            text: `We're NSA, Karl. You killed our boss's cousin, and now you're all on our shit list. Send our regards to the others when you meet them in Hell.`,
+            context: `Board member Orion terminated after interrogation.`
+          }
+        ]
+      },
+      'DIAMOND BLADE': {
+        code: `OP DIAMOND BLADE`,
+        date: `June 25, Year 0 T.S.`,
+        ao: `Abandoned Neighborhood & School, Washington D.C.`,
+        frequency: `148.5 MHz`,
+        assets: `CYCO Unit (Virus, Parasite, Telescope, Mousetrap) + D.C. Metro Police Cordon`,
+        outcome: `First rogue Adam model frozen with liquid nitrogen and captured; Cpl. Wilson WIA (chest gunshot); airlifted to Area-51.`,
+        comms: [
+          {
+            time: `01:12 HRS`,
+            route: `Parasite (MSgt. Martin) → CYCO Net`,
+            freq: `148.5 MHz`,
+            type: `normal`,
+            text: `Parasite in position, over.`,
+            context: `East entrance of D.C. school surrounded; Jefferson Smith readies lockpicks & thermal goggles.`
+          },
+          {
+            time: `01:12 HRS`,
+            route: `Virus (Lt. Staacman) → CYCO Net`,
+            freq: `148.5 MHz`,
+            type: `command`,
+            text: `Virus in position, over.`,
+            context: `West entrance secured with Cpl. Hudson and Carl Semple.`
+          },
+          {
+            time: `01:13 HRS`,
+            route: `Telescope → Virus / Parasite`,
+            freq: `148.5 MHz`,
+            type: `normal`,
+            text: `This is Telescope, DZ is Code-4. Standing by, over. — Diamond Blade is hot. Movin' out.`,
+            context: `Full perimeter lockdown confirmed; infiltration begins.`
+          },
+          {
+            time: `01:19 HRS`,
+            route: `MSgt. Martin → Lt. Staacman`,
+            freq: `148.5 MHz`,
+            type: `hostile`,
+            text: `Target is on the main floor. Parasite, cut 'em off! — We got a man down, sir!`,
+            context: `Cpl. Wilson struck in chest; Staacman orders Telescope MEDEVAC to southeast second-floor.`
+          },
+          {
+            time: `01:22 HRS`,
+            route: `Virus → Telescope (North Entrance)`,
+            freq: `148.5 MHz`,
+            type: `command`,
+            text: `We need a specialist from North Entrance to cover a sinkhole inside, over. — Ten-Four, Two units are Oscar Mike; call sign is Mousetrap. — Copy; Ten-Five "Weapons Free." Virus Out.`,
+            context: `Adam model cornered in flooded basement, frozen, and extracted to armored truck.`
+          }
+        ]
+      },
+      'DYNASTY': {
+        code: `OP DYNASTY`,
+        date: `July 3, Year 0 T.S.`,
+        ao: `USAF Project HAARP Complex, Alaska Mountain Range`,
+        frequency: `243.0 MHz`,
+        assets: `CYCO Unit + Guardian (Delta) + Watchtower (AWACS) + Throne Room (Peterson AFB) + Archangel One + Hellstorm`,
+        outcome: `Cpl. Hudson KIA; MSgt. Martin WIA; SEALs Lt. Charles & Chief Wells rescued (remaining platoon KIA); Isaac retains HAARP.`,
+        comms: [
+          {
+            time: `INBOUND ETA 30s`,
+            route: `Throne Room → Watchtower → Papa Three Delta`,
+            freq: `243.0 MHz`,
+            type: `normal`,
+            text: `Papa Three Delta this is Watchtower; check Hudson's camera, we're gettin' static, over. — Copy, Papa Three Delta, Operation DYNASTY is active. Be advised; you're in the middle of a snowstorm.`,
+            context: `HAARP UHF generators induce localized blizzard (30kt winds, zero visibility).`
+          },
+          {
+            time: `02:14 HRS`,
+            route: `Papa Three Delta → Guardian`,
+            freq: `243.0 MHz`,
+            type: `normal`,
+            text: `Guardian, this is Papa Three Delta; what's your twenty, over? — Papa Three, this is Guardian; we overshot our approach and landed down range. Three-hundred metres West of AO.`,
+            context: `CYCO proceeds to courtyard while Delta detachment regroups.`
+          },
+          {
+            time: `02:26 HRS`,
+            route: `Guardian → Watchtower / Archangel One`,
+            freq: `243.0 MHz`,
+            type: `command`,
+            text: `Watchtower this is Guardian; control point is secure; ready to receive care packages at green flare, over. — Archangel One has eyes on green flare, Guardian; standby.`,
+            context: `Guard towers cleared; nitrogen hoses and C4 resupplied in courtyard.`
+          },
+          {
+            time: `03:45 HRS`,
+            route: `Hellstorm → Papa Three Delta`,
+            freq: `243.0 MHz`,
+            type: `hostile`,
+            text: `Papa Three Delta, we have Hotel Foxtrot ready to fly. Laze the targets when ready. Over. — Holy cow, Delta, this is one tough grasshopper to crush!`,
+            context: `Attack gunships engage fleeing Adam model with miniguns while evac birds close in.`
+          }
+        ]
+      },
+      'NEXUS': {
+        code: `OP NEXUS`,
+        date: `June 30 – July 2, Year 3 T.S.`,
+        ao: `Middle East Strongholds & LAPD / Iowa Collider Follow-On`,
+        frequency: `311.4 MHz`,
+        assets: `Papa Tree Delta + Virus + Parasite + Telescope + Cerebrate (Capt. Jonas) + 12 Gabriels (Overlord) + Lion King`,
+        outcome: `Gabriels clear ISIS cabinet strongholds with zero civilian casualties; convoy ambushed & neutralized; Lion King orders debrief.`,
+        comms: [
+          {
+            time: `RAID START`,
+            route: `Capt. Jonas → CYCO & Gabriels`,
+            freq: `311.4 MHz`,
+            type: `command`,
+            text: `When the mission is complete, you will be under their command until you board the transport. How do you copy? — Full copy. — Commence Operation NEXUS.`,
+            context: `12 camouflaged Gabriels drop to all fours and sprint into desert compound.`
+          },
+          {
+            time: `APPROACH`,
+            route: `Papa Tree Delta → Cerebrate → Overlord`,
+            freq: `311.4 MHz`,
+            type: `normal`,
+            text: `Cerebrate, this is Papa Tree Delta; be advised, we are approaching A.O. due west. Relay transmission, over. — Overlord, this is Cerebrate; friendly troops due west of your twenty. Check fire, over.`,
+            context: `Staacman refuses direct contact with Cerberus-linked Overlord.`
+          },
+          {
+            time: `VILLAGE AMBUSH`,
+            route: `Cerebrate → Papa Tree Delta`,
+            freq: `311.4 MHz`,
+            type: `hostile`,
+            text: `Papa Tree Delta this is Cerebrate; evac the main road. Friendly Victors with Foxes inbound. Over. — Time for Whiskey shots in five ticks. Out!`,
+            context: `Gabriels flank hostile armored convoy after warning civilians and CYCO to take cover.`
+          },
+          {
+            time: `EXTRACTION`,
+            route: `Cerebrate → Papa Tree Delta`,
+            freq: `311.4 MHz`,
+            type: `command`,
+            text: `Full copy, Delta, round up and saddle in. Be advised: Lion King wants to debrief Virus-Six in person. Out.`,
+            context: `Maj. Gen. Wilkes (Cobalt / Lion King) summons Staacman amid JCS fears of digital mutiny.`
+          },
+          {
+            time: `LAPD TAC // JUNE 30`,
+            route: `Psycho-One ↔ Zerg Lair (Murphy Units)`,
+            freq: `460.2 MHz`,
+            type: `normal`,
+            text: `Psycho-One to Zerg Lair, task complete. Confirmed live rounds, confirmed one Delta-India-Alpha — Murphy-three. — All copy. Thanks for the one-up, Psycho-One. Zerg Lair Out.`,
+            context: `Cartel safehouse raided to rescue DA's son; Enrico Degalés captured with taser tether.`
+          }
+        ]
+      }
+    };
+
+    const CHALLENGE_PROTOCOL = [
+      {
+        id: `dust_ashes`,
+        triggers: [`dust`, `ashes`, `dust / ashes`, `dust/ashes`],
+        challenge: `DUST`,
+        expected: `ASHES`,
+        responder: `Watchtower / CYCO IFF`,
+        detail: `Challenge/Response pair "DUST / ASHES" authenticated. Tactical IFF token valid for covert CYCO channel.`
+      },
+      {
+        id: `stringtune_maestro`,
+        triggers: [`string-tune`, `string tune`, `maestro`, `observatory`, `juliet charlie`],
+        challenge: `SUBJECT OF STRING-TUNE`,
+        expected: `HANDLER: JULIET CHARLIE // OBJECTIVE: MAESTRO // AO: OBSERVATORY`,
+        responder: `Recovery Net (383.7 MHz)`,
+        detail: `Authenticated per OP STRING-TUNE survival protocol. Delta One identity confirmed.`
+      },
+      {
+        id: `diamond_code4`,
+        triggers: [`code-4`, `code 4`, `diamond blade`, `mousetrap`, `ten-five`],
+        challenge: `DZ STATUS / DIAMOND BLADE`,
+        expected: `TELESCOPE: DZ IS CODE-4 // MOUSETRAP TEN-FIVE WEAPONS FREE`,
+        responder: `Telescope / Virus`,
+        detail: `Urban breach perimeter locked. Liquid-N2 and oxyacetylene capture gear cleared.`
+      },
+      {
+        id: `watchtower_check`,
+        triggers: [`watchtower`, `radio check`, `papa tree delta`, `throne room`, `hudson`],
+        challenge: `PAPA TREE DELTA TO WATCHTOWER`,
+        expected: `THRONE ROOM & AWACS LINK GREEN // CHECK HUDSON CAM STATIC`,
+        responder: `Watchtower (AWACS)`,
+        detail: `Live head-cam telemetry routed via northern Oregon AWACS to Peterson AFB Throne Room.`
+      },
+      {
+        id: `overlord_checkfire`,
+        triggers: [`overlord`, `check fire`, `cerebrate`, `gabriel`, `foxes`],
+        challenge: `CEREBRATE RELAY: CHECK FIRE`,
+        expected: `OVERLORD: PAPA TREE DELTA ACQUIRED // ROE CIVILIANS PROTECTED`,
+        responder: `Overlord via Cerebrate`,
+        detail: `12 Gabriel units holding road flank; satellite RoE lock verified with Cerberus.`
+      },
+      {
+        id: `psycho_zerg`,
+        triggers: [`psycho-one`, `zerg lair`, `murphy`, `delta-india-alpha`],
+        challenge: `PSYCHO-ONE TO ZERG LAIR`,
+        expected: `ALL COPY // THANKS FOR THE ONE-UP, PSYCHO-ONE // ZERG LAIR OUT`,
+        responder: `Zerg Lair (Murphy Units)`,
+        detail: `LAPD SWAT robotic unit telemetry synced; 5 cartel suspects tethered.`
+      }
+    ];
+
+    const SQUAD_TELEMETRY = {
+      VIRUS: {
+        label: `SQUAD: VIRUS (ENTRY & TECH)`,
+        freq: `148.5 MHz`,
+        snr: `+24.8 dB`,
+        status: `CLEAN LOCK`,
+        members: [
+          { name: `Lt. Marcus Staacman (Virus-Six)`, stat: `78 BPM // NVG ON`, cls: ``, gear: `M4A1 + IR Laser + EMP Bandolier` },
+          { name: `Spec. Carl Semple (Area-51)`, stat: `84 BPM // 512-BIT BYPASS`, cls: ``, gear: `Laptop + Liquid-N2 Pack + Thermals` },
+          { name: `Sgt. Adrian Kazansky`, stat: `81 BPM // POINT CLEAR`, cls: ``, gear: `M4A1 + MP5 + EMP Grenades` },
+          { name: `Cpl. Hudson (Historical)`, stat: `SIGNAL LOST // KIA DYNASTY`, cls: `is-crit`, gear: `Head-Cam Static Prior to Breach` }
+        ]
+      },
+      PARASITE: {
+        label: `SQUAD: PARASITE (CONTAINMENT)`,
+        freq: `148.5 MHz`,
+        snr: `+22.1 dB`,
+        status: `HOLDING X-RAY`,
+        members: [
+          { name: `MSgt. Martin (2IC)`, stat: `86 BPM // MED-CLEAR`, cls: `is-warn`, gear: `M4A1 + Trauma Kit + EMP` },
+          { name: `Spec. Jefferson Smith`, stat: `79 BPM // FLIR SCAN`, cls: ``, gear: `Thermal Goggles + Lockpicks + C4` },
+          { name: `Cpl. Wilson`, stat: `82 BPM // RECOVERED`, cls: ``, gear: `Liquid-N2 Hose + MP5` }
+        ]
+      },
+      TELESCOPE: {
+        label: `SQUAD: TELESCOPE (OVERWATCH)`,
+        freq: `243.0 MHz`,
+        snr: `+26.4 dB`,
+        status: `DZ CODE-4`,
+        members: [
+          { name: `Team North (Mousetrap Detach)`, stat: `74 BPM // SINKHOLE COVER`, cls: ``, gear: `Two-Man Visual Lock // Weapons Free` },
+          { name: `Team South (DZ Perimeter)`, stat: `72 BPM // EXTRACTION CLEAR`, cls: ``, gear: `Blackhawk / Osprey LZ Guard` },
+          { name: `Sniper Pair (Guardian Link)`, stat: `68 BPM // GREEN FLARE`, cls: ``, gear: `Long-Range Overwatch // M60 Support` }
+        ]
+      },
+      MURPHY: {
+        label: `AUTONOMOUS: MURPHY & GABRIEL`,
+        freq: `311.4 MHz`,
+        snr: `+19.2 dB`,
+        status: `CERBERUS SAT-LINK`,
+        members: [
+          { name: `Murphy-3 (Zerg Lair)`, stat: `OPTICS 4/5 // DIA MASK`, cls: `is-warn`, gear: `Taser Tether + Three-Law Kernel` },
+          { name: `Vitals Probe (Inmate Subject)`, stat: `120 BPM DROPPING // CRIT`, cls: `is-crit`, gear: `Dual Taser Telemetry Leads` },
+          { name: `Gabriel Squadron (x12)`, stat: `SAT-SYNC 100% // OVERLORD`, cls: ``, gear: `Dual .50-Cal + FLIR + Civilian RoE` }
+        ]
+      }
+    };
+
+    /* ============================================================
+       APP STATE (PERSISTED VIA NOTEBOOK APP SHIM)
+       ============================================================ */
+    let appState = {
+      selectedCategory: `ALL`,
+      selectedOperationFilter: `ALL`,
+      searchCallsign: ``,
+      activeOperation: `STRING-TUNE`,
+      commsSearch: ``,
+      selectedCallsignId: `papa-tree-delta`,
+      selectedSquad: `VIRUS`,
+      activeFrequency: `383.7 MHz`,
+      activeFreqLabel: `CH-STRING-TUNE // NEVADA VAULT`,
+      verifiedIds: [],
+      audioEnabled: false,
+      terminalHistory: [
+        { cls: `is-sys`, text: `[SYS] CYCO COMMAND TERMINAL INITIALIZED // ENCRYPTION: 512-BIT HW` },
+        { cls: `is-ok`, text: `[IFF] READY FOR CHALLENGE/RESPONSE VERIFICATION (E.G. DUST / ASHES, STRING-TUNE)` }
+      ]
+    };
+
+    let sweepTimerId = null;
+    let audioCtx = null;
+
+    /* ============================================================
+       AUDIO SYNTHESIS (PURE WEB AUDIO API - NO EXTERNAL FILES)
+       ============================================================ */
+    function playRadioChirp(kind) {
+      if (!appState.audioEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === `suspended`) {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = `sine`;
+        if (kind === `ok`) {
+          osc.frequency.setValueAtTime(1040, now);
+          osc.frequency.setValueAtTime(1320, now + 0.06);
+        } else if (kind === `err`) {
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.setValueAtTime(310, now + 0.08);
+        } else {
+          osc.frequency.setValueAtTime(880, now);
+        }
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch (e) {
+        /* Audio synthesis optional */
+      }
+    }
+
+    function toggleRadioAudio() {
+      appState.audioEnabled = !appState.audioEnabled;
+      const btn = document.getElementById(`btn-audio-toggle`);
+      const label = document.getElementById(`audio-label`);
+      if (btn) btn.setAttribute(`aria-pressed`, appState.audioEnabled ? `true` : `false`);
+      if (label) label.textContent = appState.audioEnabled ? `Audio Squelch: On` : `Audio Squelch: Off`;
+      if (appState.audioEnabled) playRadioChirp(`ok`);
+      persistState();
+    }
+
+    /* ============================================================
+       PERSISTENCE HELPERS
+       ============================================================ */
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            selectedCategory: appState.selectedCategory,
+            selectedOperationFilter: appState.selectedOperationFilter,
+            searchCallsign: appState.searchCallsign,
+            activeOperation: appState.activeOperation,
+            commsSearch: appState.commsSearch,
+            selectedCallsignId: appState.selectedCallsignId,
+            selectedSquad: appState.selectedSquad,
+            activeFrequency: appState.activeFrequency,
+            activeFreqLabel: appState.activeFreqLabel,
+            verifiedIds: appState.verifiedIds,
+            audioEnabled: appState.audioEnabled,
+            terminalHistory: appState.terminalHistory.slice(-24)
+          });
+        }
+      } catch (err) {
+        /* Ignore storage error in standalone preview */
+      }
+    }
+
+    function restoreFromState(saved) {
+      if (!saved || typeof saved !== `object`) return;
+      if (saved.selectedCategory) appState.selectedCategory = saved.selectedCategory;
+      if (saved.selectedOperationFilter) appState.selectedOperationFilter = saved.selectedOperationFilter;
+      if (typeof saved.searchCallsign === `string`) appState.searchCallsign = saved.searchCallsign;
+      if (saved.activeOperation && OPERATIONS[saved.activeOperation]) appState.activeOperation = saved.activeOperation;
+      if (typeof saved.commsSearch === `string`) appState.commsSearch = saved.commsSearch;
+      if (saved.selectedCallsignId) appState.selectedCallsignId = saved.selectedCallsignId;
+      if (saved.selectedSquad && SQUAD_TELEMETRY[saved.selectedSquad]) appState.selectedSquad = saved.selectedSquad;
+      if (saved.activeFrequency) appState.activeFrequency = saved.activeFrequency;
+      if (saved.activeFreqLabel) appState.activeFreqLabel = saved.activeFreqLabel;
+      if (Array.isArray(saved.verifiedIds)) appState.verifiedIds = saved.verifiedIds;
+      if (typeof saved.audioEnabled === `boolean`) appState.audioEnabled = saved.audioEnabled;
+      if (Array.isArray(saved.terminalHistory) && saved.terminalHistory.length > 0) {
+        appState.terminalHistory = saved.terminalHistory;
+      }
+    }
+
+    /* ============================================================
+       RENDER: CALLSIGN DOSSIER CARDS
+       ============================================================ */
+    function renderCallsigns() {
+      const grid = document.getElementById(`callsign-grid`);
+      const countBadge = document.getElementById(`callsign-count-badge`);
+      if (!grid) return;
+
+      const query = appState.searchCallsign.trim().toLowerCase();
+      const filtered = CALLSIGNS.filter(item => {
+        if (appState.selectedCategory !== `ALL` && item.category !== appState.selectedCategory) {
+          return false;
+        }
+        if (appState.selectedOperationFilter !== `ALL` && !item.operations.includes(appState.selectedOperationFilter)) {
+          return false;
+        }
+        if (query) {
+          const haystack = `${item.handle} ${item.aliases} ${item.holder} ${item.roster} ${item.protocol} ${item.operations.join(` `)}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (countBadge) {
+        countBadge.textContent = `Showing ${filtered.length} of ${CALLSIGNS.length} Handles`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <p style="margin:0;">No callsigns matched "${escapeHtml(appState.searchCallsign)}" under the active category or operation filter.</p>
+            <button type="button" class="btn-hud btn-compact" onclick="clearCallsignFilters()">Clear Callsign Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isSelected = appState.selectedCallsignId === item.id;
+        const catClass = item.category === `AGI` ? `cat-agi` : (item.category === `BLACKOPS` ? `cat-blackops` : ``);
+        return `
+          <div class="card-wrapper">
+            <article class="dossier-card ${catClass} ${isSelected ? `is-selected` : ``}">
+              <div class="dossier-top">
+                <div>
+                  <h3 class="dossier-handle">${escapeHtml(item.handle)}</h3>
+                  <p class="dossier-identity">${escapeHtml(item.holder)}</p>
+                </div>
+                <span class="status-badge ${item.statusClass}">${escapeHtml(item.status)}</span>
+              </div>
+              <p class="dossier-roster">${escapeHtml(item.roster)}</p>
+              <div class="dossier-meta-grid">
+                <div>
+                  <span class="meta-key">Alias / Link</span>
+                  <span class="meta-val">${escapeHtml(item.aliases)}</span>
+                </div>
+                <div>
+                  <span class="meta-key">Primary Freq</span>
+                  <span class="meta-val">${escapeHtml(item.freq)}</span>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <span class="meta-key">Protocol / Note</span>
+                  <span class="meta-val">${escapeHtml(item.protocol)}</span>
+                </div>
+              </div>
+              <div class="dossier-actions">
+                <button type="button" class="btn-hud btn-compact is-cyan" onclick="tuneToCallsign('${item.id}')">
+                  Tune Radio
+                </button>
+                <button type="button" class="btn-hud btn-compact" onclick="filterCommsByCallsign('${item.id}')">
+                  Comms Feed
+                </button>
+              </div>
+            </article>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function setCategoryFilter(cat) {
+      appState.selectedCategory = cat;
+      document.querySelectorAll(`[data-cat]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.dataset.cat === cat ? `true` : `false`);
+      });
+      renderCallsigns();
+      persistState();
+    }
+
+    function handleCallsignSearch(val) {
+      appState.searchCallsign = val;
+      renderCallsigns();
+      persistState();
+    }
+
+    function handleOperationDropdown(val) {
+      appState.selectedOperationFilter = val;
+      renderCallsigns();
+      persistState();
+    }
+
+    function clearCallsignFilters() {
+      appState.selectedCategory = `ALL`;
+      appState.selectedOperationFilter = `ALL`;
+      appState.searchCallsign = ``;
+      const searchEl = document.getElementById(`search-callsign`);
+      const opEl = document.getElementById(`filter-op-select`);
+      if (searchEl) searchEl.value = ``;
+      if (opEl) opEl.value = `ALL`;
+      setCategoryFilter(`ALL`);
+    }
+
+    function tuneToCallsign(id) {
+      const target = CALLSIGNS.find(c => c.id === id);
+      if (!target) return;
+      appState.selectedCallsignId = id;
+      appState.activeFrequency = target.freq;
+      appState.activeFreqLabel = `TUNED: ${target.handle.toUpperCase()}`;
+
+      const senderEl = document.getElementById(`tx-sender`);
+      if (senderEl) {
+        const match = Array.from(senderEl.options).find(opt =>
+          target.handle.toLowerCase().includes(opt.value.toLowerCase()) ||
+          opt.value.toLowerCase().includes(target.handle.split(` `)[0].toLowerCase())
+        );
+        if (match) senderEl.value = match.value;
+      }
+
+      if (target.category === `AGI` || target.id === `zerg-lair`) {
+        selectTelemetrySquad(`MURPHY`, true);
+      } else if (target.id === `parasite`) {
+        selectTelemetrySquad(`PARASITE`, true);
+      } else if (target.id === `telescope` || target.id === `mousetrap` || target.id === `guardian`) {
+        selectTelemetrySquad(`TELESCOPE`, true);
+      } else {
+        selectTelemetrySquad(`VIRUS`, true);
+      }
+
+      appendTerminalLine(`is-rx`, `[TUNE] LOCKED ONTO ${target.handle.toUpperCase()} (${target.holder}) @ ${target.freq}`);
+      playRadioChirp(`ok`);
+      updateFrequencyUI();
+      renderCallsigns();
+      runFrequencySweep(true);
+      persistState();
+    }
+
+    function filterCommsByCallsign(id) {
+      const target = CALLSIGNS.find(c => c.id === id);
+      if (!target) return;
+      const firstOp = target.operations[0] || `STRING-TUNE`;
+      const term = target.handle.split(` `)[0].replace(`/`, ``).trim();
+      appState.commsSearch = term;
+      const commsInput = document.getElementById(`comms-search`);
+      if (commsInput) commsInput.value = term;
+      selectOperation(firstOp);
+      const missionsEl = document.getElementById(`heading-missions`);
+      if (missionsEl) missionsEl.scrollIntoView({ behavior: `smooth`, block: `nearest` });
+    }
+
+    /* ============================================================
+       RENDER: OPERATION COMMS LOG & MISSION SELECTOR
+       ============================================================ */
+    function selectOperation(opKey) {
+      if (!OPERATIONS[opKey]) return;
+      appState.activeOperation = opKey;
+      document.querySelectorAll(`[data-op]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.dataset.op === opKey ? `true` : `false`);
+      });
+      renderOperationView();
+      persistState();
+    }
+
+    function handleCommsSearch(val) {
+      appState.commsSearch = val;
+      renderOperationView();
+      persistState();
+    }
+
+    function clearCommsSearch() {
+      appState.commsSearch = ``;
+      const el = document.getElementById(`comms-search`);
+      if (el) el.value = ``;
+      renderOperationView();
+      persistState();
+    }
+
+    function renderOperationView() {
+      const op = OPERATIONS[appState.activeOperation];
+      if (!op) return;
+
+      const codeLabel = document.getElementById(`mission-code-label`);
+      const briefBox = document.getElementById(`mission-brief-box`);
+      const feed = document.getElementById(`comms-feed`);
+
+      if (codeLabel) codeLabel.textContent = `${op.code} // ${op.date.toUpperCase()}`;
+
+      if (briefBox) {
+        briefBox.innerHTML = `
+          <div>
+            <span class="meta-key">Area of Operations</span>
+            <span class="meta-val">${escapeHtml(op.ao)}</span>
+          </div>
+          <div>
+            <span class="meta-key">Tactical Assets</span>
+            <span class="meta-val">${escapeHtml(op.assets)}</span>
+          </div>
+          <div>
+            <span class="meta-key">Outcome &amp; Casualties</span>
+            <span class="meta-val">${escapeHtml(op.outcome)}</span>
+          </div>
+        `;
+      }
+
+      if (!feed) return;
+      const q = appState.commsSearch.trim().toLowerCase();
+      const entries = op.comms.filter(entry => {
+        if (!q) return true;
+        const text = `${entry.route} ${entry.text} ${entry.context} ${entry.freq}`.toLowerCase();
+        return text.includes(q);
+      });
+
+      if (entries.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state">
+            <p style="margin:0;">No radio transcripts in ${escapeHtml(op.code)} match "${escapeHtml(appState.commsSearch)}".</p>
+            <button type="button" class="btn-hud btn-compact is-cyan" onclick="clearCommsSearch()">Show All ${escapeHtml(op.code)} Logs</button>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = entries.map(entry => {
+        const cls = entry.type === `hostile` ? `is-hostile` : (entry.type === `command` ? `is-command` : ``);
+        return `
+          <article class="comms-entry ${cls}">
+            <div class="comms-entry-head">
+              <span class="comms-route">${escapeHtml(entry.route)}</span>
+              <span class="comms-freq">${escapeHtml(entry.time)} // ${escapeHtml(entry.freq)}</span>
+            </div>
+            <p class="comms-body">“${escapeHtml(entry.text)}”</p>
+            <p class="comms-context">${escapeHtml(entry.context)}</p>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    /* ============================================================
+       CHALLENGE / RESPONSE TERMINAL & RADIO SIMULATOR
+       ============================================================ */
+    function changeFrequency(val) {
+      const parts = val.split(`|`);
+      appState.activeFrequency = parts[0] || `383.7 MHz`;
+      appState.activeFreqLabel = parts[1] || `TACTICAL CHANNEL`;
+      updateFrequencyUI();
+      appendTerminalLine(`is-sys`, `[FREQ] RETUNED CARRIER TO ${appState.activeFrequency} (${appState.activeFreqLabel})`);
+      runFrequencySweep(true);
+      playRadioChirp(`tx`);
+      persistState();
+    }
+
+    function updateFrequencyUI() {
+      const kpiFreq = document.getElementById(`kpi-freq`);
+      const kpiChannel = document.getElementById(`kpi-freq-channel`);
+      const specLabel = document.getElementById(`spectrum-status-label`);
+      if (kpiFreq) kpiFreq.textContent = appState.activeFrequency;
+      if (kpiChannel) kpiChannel.textContent = appState.activeFreqLabel;
+      if (specLabel) specLabel.textContent = `RF CARRIER // ${appState.activeFrequency} // LOCKED`;
+    }
+
+    function executePreset(presetKey) {
+      const feedback = document.getElementById(`terminal-feedback`);
+      let tx = ``;
+      let rx = ``;
+      let protoId = null;
+
+      if (presetKey === `radio_watchtower`) {
+        tx = `Papa Tree Delta → Watchtower: Radio check, over.`;
+        rx = `Watchtower → Papa Tree Delta: Five-by-five, Delta. Throne Room has eyes on helmet-cams. Check Hudson's cam for static.`;
+        protoId = `watchtower_check`;
+      } else if (presetKey === `challenge_stringtune`) {
+        tx = `Recovery Net → Delta One: What was the subject of STRING-TUNE, over?`;
+        rx = `Delta One → Recovery Net: Handler was Juliet Charlie; objective was Maestro; Alpha Oscar was Observatory. [VERIFIED]`;
+        protoId = `stringtune_maestro`;
+      } else if (presetKey === `challenge_dust`) {
+        tx = `Papa Tree Delta → IFF Challenge: "DUST"`;
+        rx = `Watchtower → IFF Response: "ASHES" — Encrypted identity verified.`;
+        protoId = `dust_ashes`;
+      } else if (presetKey === `challenge_diamond`) {
+        tx = `Virus → Telescope: Report Deployment Zone status, over.`;
+        rx = `Telescope → Virus: DZ is Code-4. Two units Oscar Mike as Mousetrap; Ten-Five Weapons Free.`;
+        protoId = `diamond_code4`;
+      } else if (presetKey === `ping_overlord`) {
+        tx = `Papa Tree Delta → Cerebrate: Relay Check Fire to Overlord, approach due west.`;
+        rx = `Overlord via Cerebrate: Papa Tree Delta acquired. Front gate secure. Evac main road — Friendly Victors with Foxes inbound.`;
+        protoId = `overlord_checkfire`;
+      } else if (presetKey === `lapd_zerg`) {
+        tx = `Psycho-One → Zerg Lair: Task complete. Confirmed live rounds, one DIA — Murphy-three.`;
+        rx = `Zerg Lair → Psycho-One: All copy. Thanks for the one-up, Psycho-One. Zerg Lair Out.`;
+        protoId = `psycho_zerg`;
+      }
+
+      if (!tx) return;
+      appendTerminalLine(`is-tx`, `[TX] ${tx}`);
+      appendTerminalLine(`is-ok`, `[RX] ${rx}`);
+      if (protoId && !appState.verifiedIds.includes(protoId)) {
+        appState.verifiedIds.push(protoId);
+        updateVerifiedKPI();
+      }
+      if (feedback) {
+        feedback.className = `inline-feedback is-ok`;
+        feedback.textContent = `Verified response received on ${appState.activeFrequency}. Protocol counter updated.`;
+      }
+      playRadioChirp(`ok`);
+      runFrequencySweep(true);
+      persistState();
+    }
+
+    function submitTerminalTransmission(event) {
+      event.preventDefault();
+      const senderEl = document.getElementById(`tx-sender`);
+      const inputEl = document.getElementById(`tx-challenge`);
+      const feedback = document.getElementById(`terminal-feedback`);
+      const sender = senderEl ? senderEl.value : `Papa Tree Delta`;
+      const rawMsg = inputEl ? inputEl.value.trim() : ``;
+
+      if (!rawMsg) {
+        if (feedback) {
+          feedback.className = `inline-feedback is-err`;
+          feedback.textContent = `Transmission aborted: enter a challenge phrase (e.g. Dust, STRING-TUNE, Code-4) or radio message before transmitting.`;
+        }
+        playRadioChirp(`err`);
+        return;
+      }
+
+      appendTerminalLine(`is-tx`, `[TX // ${sender}] ${rawMsg}`);
+      const lower = rawMsg.toLowerCase();
+
+      const matched = CHALLENGE_PROTOCOL.find(p =>
+        p.triggers.some(t => lower.includes(t))
+      );
+
+      if (matched) {
+        appendTerminalLine(`is-ok`, `[AUTH // ${matched.responder}] CHALLENGE "${matched.challenge}" → RESPONSE: "${matched.expected}"`);
+        if (!appState.verifiedIds.includes(matched.id)) {
+          appState.verifiedIds.push(matched.id);
+          updateVerifiedKPI();
+        }
+        if (feedback) {
+          feedback.className = `inline-feedback is-ok`;
+          feedback.textContent = matched.detail;
+        }
+        playRadioChirp(`ok`);
+      } else if (lower.includes(`check`) || lower.includes(`sitrep`) || lower.includes(`twenty`)) {
+        appendTerminalLine(`is-rx`, `[RELAY // ${appState.activeFrequency}] Copy ${sender}, signal five-by-five. Hold twenty and maintain thermal sweep.`);
+        if (feedback) {
+          feedback.className = `inline-feedback is-ok`;
+          feedback.textContent = `Standard tactical radio acknowledgement received from ${appState.activeFrequency}.`;
+        }
+        playRadioChirp(`ok`);
+      } else {
+        appendTerminalLine(`is-err`, `[NO IFF MATCH] "${rawMsg}" transmitted unverified. Try: Dust, STRING-TUNE, Maestro, Code-4, Overlord, or Psycho-One.`);
+        if (feedback) {
+          feedback.className = `inline-feedback is-err`;
+          feedback.textContent = `Unrecognized challenge code. Use "Dust", "STRING-TUNE", "Maestro", "Code-4", "Watchtower", "Overlord", or "Psycho-One".`;
+        }
+        playRadioChirp(`err`);
+      }
+
+      if (inputEl) inputEl.value = ``;
+      runFrequencySweep(true);
+      persistState();
+    }
+
+    function appendTerminalLine(cls, text) {
+      appState.terminalHistory.push({ cls, text });
+      if (appState.terminalHistory.length > 36) {
+        appState.terminalHistory = appState.terminalHistory.slice(-36);
+      }
+      renderTerminalLog();
+    }
+
+    function renderTerminalLog() {
+      const log = document.getElementById(`terminal-log`);
+      if (!log) return;
+      log.innerHTML = appState.terminalHistory.map(item =>
+        `<div class="term-line ${escapeHtml(item.cls)}">${escapeHtml(item.text)}</div>`
+      ).join(``);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function updateVerifiedKPI() {
+      const kpi = document.getElementById(`kpi-verified`);
+      if (kpi) {
+        kpi.textContent = `${appState.verifiedIds.length} / ${CHALLENGE_PROTOCOL.length}`;
+      }
+    }
+
+    /* ============================================================
+       TELEMETRY & ANIMATED SPECTRUM WIDGET
+       ============================================================ */
+    function initSpectrumBars() {
+      const group = document.getElementById(`spectrum-bars`);
+      if (!group) return;
+      let html = ``;
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const x = 8 + i * 14.5;
+        const h = 18 + ((i * 19) % 52);
+        const y = 102 - h;
+        const fill = i % 5 === 0 ? `var(--primary)` : (i % 3 === 0 ? `var(--secondary)` : `var(--olive-core)`);
+        html += `<rect class="bar-anim" id="spec-bar-${i}" x="${x}" y="${y}" width="9" height="${h}" rx="1" fill="${fill}" opacity="0.85"/>`;
+      }
+      group.innerHTML = html;
+      updateSpectrumWave();
+    }
+
+    function updateSpectrumWave(boost) {
+      const wave = document.getElementById(`spectrum-wave`);
+      const snrEl = document.getElementById(`snr-readout`);
+      const count = 24;
+      let path = `M 0 60`;
+      const phase = Date.now() / 320;
+      for (let i = 0; i < count; i++) {
+        const bar = document.getElementById(`spec-bar-${i}`);
+        const amp = boost ? 68 : 48;
+        const h = Math.max(10, Math.round(16 + Math.abs(Math.sin(phase + i * 0.55)) * amp));
+        const y = 102 - h;
+        if (bar) {
+          bar.setAttribute(`height`, String(h));
+          bar.setAttribute(`y`, String(y));
+        }
+        const px = 12 + i * 14.5;
+        const py = Math.max(12, Math.min(98, Math.round(58 - Math.sin(phase * 1.4 + i * 0.7) * (boost ? 34 : 18))));
+        path += ` L ${px} ${py}`;
+      }
+      path += ` L 360 60`;
+      if (wave) wave.setAttribute(`d`, path);
+      if (snrEl) {
+        const snr = (21.4 + Math.abs(Math.sin(phase)) * 6.2).toFixed(1);
+        snrEl.textContent = `SNR: +${snr} dB`;
+      }
+    }
+
+    function runFrequencySweep(quiet) {
+      if (sweepTimerId) {
+        clearInterval(sweepTimerId);
+        sweepTimerId = null;
+      }
+      let ticks = 0;
+      if (!quiet) {
+        appendTerminalLine(`is-sys`, `[SWEEP] SCANNING 140.0–470.0 MHz FOR HAARP / CERBERUS UPLINK SIGNATURES...`);
+        playRadioChirp(`tx`);
+      }
+      updateSpectrumWave(true);
+      sweepTimerId = setInterval(() => {
+        ticks += 1;
+        updateSpectrumWave(ticks < 5);
+        if (ticks >= 6) {
+          clearInterval(sweepTimerId);
+          sweepTimerId = null;
+          if (!quiet) {
+            appendTerminalLine(`is-rx`, `[SWEEP COMPLETE] NO UNENCRYPTED ADAM BEACON DETECTED ON ${appState.activeFrequency}.`);
+          }
+        }
+      }, 180);
+    }
+
+    function selectTelemetrySquad(squadKey, skipPersist) {
+      if (!SQUAD_TELEMETRY[squadKey]) return;
+      appState.selectedSquad = squadKey;
+      document.querySelectorAll(`[data-squad]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.dataset.squad === squadKey ? `true` : `false`);
+      });
+
+      const data = SQUAD_TELEMETRY[squadKey];
+      const badge = document.getElementById(`telemetry-unit-badge`);
+      const bioGrid = document.getElementById(`biometrics-grid`);
+      if (badge) badge.textContent = data.label;
+      if (bioGrid) {
+        bioGrid.innerHTML = data.members.map(m => `
+          <div class="bio-tile">
+            <p class="bio-name">${escapeHtml(m.name)}</p>
+            <p class="bio-stat ${escapeHtml(m.cls)}">${escapeHtml(m.stat)}</p>
+            <p class="bio-gear">${escapeHtml(m.gear)}</p>
+          </div>
+        `).join(``);
+      }
+      if (!skipPersist) persistState();
+    }
+
+    /* ============================================================
+       EXPORT & RESET
+       ============================================================ */
+    function exportCommsLog() {
+      const op = OPERATIONS[appState.activeOperation];
+      const lines = [
+        `CYCO UNIT TACTICAL LOG EXPORT`,
+        `Operation: ${op.code} (${op.date})`,
+        `Area: ${op.ao}`,
+        `Active Frequency: ${appState.activeFrequency}`,
+        `Verified Protocols: ${appState.verifiedIds.join(`, `) || `None`}`,
+        ``,
+        `--- OPERATION COMMS TRANSCRIPT ---`,
+        ...op.comms.map(c => `[${c.time}] ${c.route} (${c.freq}): "${c.text}"`),
+        ``,
+        `--- TERMINAL SESSION LOG ---`,
+        ...appState.terminalHistory.map(t => t.text)
+      ].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: lines,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `cyco-comms-${appState.activeOperation.toLowerCase().replace(/\s+/g, `-`)}.txt`
+        });
+      }
+      appendTerminalLine(`is-ok`, `[EXPORT] SAVED ${op.code} COMMS LOG TO TEXT FILE.`);
+    }
+
+    function handleResetState(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset HUD`;
+          }
+        }, 3500);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset HUD`;
+
+      appState = {
+        selectedCategory: `ALL`,
+        selectedOperationFilter: `ALL`,
+        searchCallsign: ``,
+        activeOperation: `STRING-TUNE`,
+        commsSearch: ``,
+        selectedCallsignId: `papa-tree-delta`,
+        selectedSquad: `VIRUS`,
+        activeFrequency: `383.7 MHz`,
+        activeFreqLabel: `CH-STRING-TUNE // NEVADA VAULT`,
+        verifiedIds: [],
+        audioEnabled: false,
+        terminalHistory: [
+          { cls: `is-sys`, text: `[SYS] CYCO COMMAND TERMINAL RESET // ENCRYPTION: 512-BIT HW` },
+          { cls: `is-ok`, text: `[IFF] READY FOR CHALLENGE/RESPONSE VERIFICATION` }
+        ]
+      };
+
+      syncInputsToState();
+      renderAll();
+      persistState();
+    }
+
+    /* ============================================================
+       UTILITIES & INIT
+       ============================================================ */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function syncInputsToState() {
+      const searchEl = document.getElementById(`search-callsign`);
+      const opFilterEl = document.getElementById(`filter-op-select`);
+      const commsSearchEl = document.getElementById(`comms-search`);
+      const audioBtn = document.getElementById(`btn-audio-toggle`);
+      const audioLabel = document.getElementById(`audio-label`);
+
+      if (searchEl) searchEl.value = appState.searchCallsign;
+      if (opFilterEl) opFilterEl.value = appState.selectedOperationFilter;
+      if (commsSearchEl) commsSearchEl.value = appState.commsSearch;
+      if (audioBtn) audioBtn.setAttribute(`aria-pressed`, appState.audioEnabled ? `true` : `false`);
+      if (audioLabel) audioLabel.textContent = appState.audioEnabled ? `Audio Squelch: On` : `Audio Squelch: Off`;
+
+      document.querySelectorAll(`[data-cat]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.dataset.cat === appState.selectedCategory ? `true` : `false`);
+      });
+      document.querySelectorAll(`[data-op]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.dataset.op === appState.activeOperation ? `true` : `false`);
+      });
+    }
+
+    function renderAll() {
+      updateFrequencyUI();
+      updateVerifiedKPI();
+      renderCallsigns();
+      renderOperationView();
+      renderTerminalLog();
+      selectTelemetrySquad(appState.selectedSquad, true);
+    }
+
+    async function initDashboard() {
+      initSpectrumBars();
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) restoreFromState(saved);
+        }
+      } catch (err) {
+        /* Fallback to default state */
+      }
+
+      syncInputsToState();
+      renderAll();
+
+      setInterval(() => {
+        if (!sweepTimerId) updateSpectrumWave(false);
+      }, 1500);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initDashboard);
+  </script>
+</body>
+</html>
